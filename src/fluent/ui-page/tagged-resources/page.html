@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<j:jelly trim="false" xmlns:j="jelly:core" xmlns:g="glide" xmlns:j2="null" xmlns:g2="null">
+<g:evaluate var="jvar_allowed" expression="gs.hasRole('x_2224913_tagres.viewer')" />
+<style>
+  .tr-page { font-family: Arial, Helvetica, sans-serif; color: #222; padding: 16px 24px; max-width: 1300px; }
+  .tr-page h1 { font-size: 22px; margin: 0 0 4px 0; }
+  .tr-hint { color: #555; margin: 0 0 16px 0; }
+  .tr-box { border: 1px solid #ccc; background: #f7f7f7; padding: 12px 16px; margin-bottom: 16px; }
+  .tr-row { margin: 6px 0; }
+  .tr-row label { margin-right: 16px; font-weight: normal; }
+  .tr-field { display: inline-block; vertical-align: middle; margin-right: 8px; }
+  .tr-field input[type=text] { width: 280px; padding: 4px; }
+  .tr-btn { padding: 5px 16px; }
+  .tr-msg { padding: 8px 12px; margin-bottom: 12px; border: 1px solid #e0c060; background: #fff8e0; }
+  .tr-error { border-color: #d66; background: #fdeaea; }
+  .tr-summary { margin: 8px 0 16px 0; font-size: 15px; }
+  .tr-platform { margin-bottom: 24px; }
+  .tr-platform h2 { font-size: 17px; margin: 0 0 6px 0; padding: 6px 10px; color: #fff; }
+  .tr-AWS h2 { background: #232f3e; }
+  .tr-GCP h2 { background: #1a73e8; }
+  .tr-K8S h2 { background: #ee0000; }
+  .tr-AZURE h2 { background: #0078d4; }
+  .tr-OTHER h2 { background: #6a6e73; }
+  .tr-table { border-collapse: collapse; width: 100%; background: #fff; }
+  .tr-table th, .tr-table td { border: 1px solid #ddd; padding: 5px 8px; text-align: left; vertical-align: top; font-size: 13px; }
+  .tr-table th { background: #eee; }
+  .tr-ok { color: #1e7e34; }
+  .tr-bad { color: #c9190b; }
+  .tr-warn { color: #8a6d00; }
+  .tr-issue { color: #8a6d00; }
+</style>
+
+<div class="tr-page">
+  <h1>Tagged Resources</h1>
+  <p class="tr-hint">Find cloud resources by the Application ID they are tagged with, or by the team that owns them. Results are grouped by platform (AWS, Google Cloud, OpenShift).</p>
+
+  <j:if test="${!jvar_allowed}">
+    <div class="tr-msg tr-error">You need the x_2224913_tagres.viewer role to use this page. Ask your ServiceNow administrator for access.</div>
+  </j:if>
+
+  <j:if test="${jvar_allowed}">
+    <div class="tr-box">
+      <div class="tr-row">
+        <strong>Search by:</strong>
+        <label><input type="radio" name="tr_mode" id="tr_mode_app" value="app" checked="checked" onclick="trShowMode()" /> Application ID</label>
+        <label><input type="radio" name="tr_mode" id="tr_mode_mgr" value="mgr" onclick="trShowMode()" /> Manager's team</label>
+      </div>
+
+      <div class="tr-row" id="tr_app_row">
+        <span class="tr-field">
+          <input type="text" id="tr_app" list="tr_app_list" placeholder="e.g. APP-001 or a business app name" autocomplete="off" oninput="trSuggest()" onkeydown="if (event.keyCode == 13) trSearch()" />
+          <datalist id="tr_app_list"></datalist>
+        </span>
+      </div>
+
+      <div class="tr-row" id="tr_mgr_row" style="display:none">
+        <span class="tr-field" style="width:300px">
+          <g:ui_reference name="tr_manager" id="tr_manager" table="sys_user" query="active=true" />
+        </span>
+        <label><input type="checkbox" id="tr_indirect" checked="checked" /> Include everyone below them (not only direct reports)</label>
+      </div>
+
+      <div class="tr-row">
+        <button type="button" class="tr-btn btn btn-primary" onclick="trSearch()">Search</button>
+      </div>
+    </div>
+
+    <div id="tr_results"></div>
+  </j:if>
+</div>
+</j:jelly>

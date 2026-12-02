@@ -1,0 +1,207 @@
+<div class="trx">
+  <!-- Page header -->
+  <section class="trx-header">
+    <h1 class="trx-title">Resources by application tag</h1>
+    <p class="trx-lede">
+      Cloud and container resources found by Discovery, matched on the
+      <code ng-repeat="k in c.data.app_keys track by $index">{{k}}<span ng-if="!$last">, </span></code> tag.
+    </p>
+
+    <div class="trx-toggle" role="group" aria-label="Search mode">
+      <button type="button" class="trx-toggle__btn" ng-class="{'is-selected': c.mode === 'app'}"
+              aria-pressed="{{c.mode === 'app'}}" ng-click="c.setMode('app')">By Application ID</button>
+      <button type="button" class="trx-toggle__btn" ng-class="{'is-selected': c.mode === 'mgr'}"
+              aria-pressed="{{c.mode === 'mgr'}}" ng-click="c.setMode('mgr')">By manager's team</button>
+    </div>
+
+    <form class="trx-query" ng-submit="c.search()" novalidate>
+      <div class="trx-query__field" ng-if="c.mode === 'app'">
+        <label for="trx-app-input" class="sr-only">Application ID or name</label>
+        <input id="trx-app-input" type="text" class="trx-input" autocomplete="off"
+               placeholder="Application ID or business app name, e.g. APP-1001"
+               ng-model="c.appInput" ng-change="c.onAppTyping()" ng-keydown="c.onAppKey($event)" />
+        <ul class="trx-suggest" ng-if="c.suggestions.length" role="listbox">
+          <li ng-repeat="s in c.suggestions track by $index" role="option">
+            <button type="button" ng-click="c.pickSuggestion(s)">
+              <strong>{{s.app_id}}</strong> <span>{{s.name}}</span>
+            </button>
+          </li>
+        </ul>
+      </div>
+      <div class="trx-query__field" ng-if="c.mode === 'mgr'">
+        <label for="trx-mgr-picker" class="sr-only">Manager</label>
+        <sn-record-picker id="trx-mgr-picker" field="c.manager" table="'sys_user'"
+                          display-field="'name'" display-fields="'title,email'" value-field="'sys_id'"
+                          search-fields="'name,email,user_name'" default-query="'active=true'"
+                          page-size="20" placeholder="Search for a manager"></sn-record-picker>
+      </div>
+      <label class="trx-check" ng-if="c.mode === 'mgr'" for="trx-indirect">
+        <input id="trx-indirect" type="checkbox" ng-model="c.includeIndirect" /> Include indirect reports
+      </label>
+      <button type="submit" class="trx-btn trx-btn--primary" ng-disabled="c.loading">
+        <span ng-if="!c.loading">Search</span>
+        <span ng-if="c.loading"><i class="fa fa-spinner fa-spin" aria-hidden="true"></i> Searching</span>
+      </button>
+    </form>
+
+    <div class="trx-chips" role="group" aria-label="Operational status" ng-if="c.data.summary.total">
+      <button type="button" class="trx-chip" ng-repeat="s in c.statusChips track by s.value"
+              ng-class="{'is-selected': c.statusFilter === s.value}" aria-pressed="{{c.statusFilter === s.value}}"
+              ng-click="c.setStatus(s.value)">{{s.label}}</button>
+    </div>
+  </section>
+
+  <!-- Context line -->
+  <div class="trx-context" ng-if="c.data.searched">
+    <div ng-if="c.data.mode === 'app' && c.data.business_app">
+      <strong>{{c.data.business_app.app_id}} · {{c.data.business_app.name}}</strong>
+      <span ng-if="c.data.business_app.owner">Owner: {{c.data.business_app.owner}}</span>
+      <span ng-if="c.data.business_app.managed_by">Managed by: {{c.data.business_app.managed_by}}</span>
+    </div>
+    <div ng-if="c.data.mode === 'mgr' && c.data.manager">
+      <strong>{{c.data.manager.name}}'s team</strong>
+      <span>{{c.data.manager.title}}<span ng-if="c.data.manager.title"> · </span>{{c.data.team_count}} {{c.data.q_indirect ? 'direct and indirect' : 'direct'}} reports</span>
+    </div>
+    <div class="trx-alert trx-alert--info" ng-if="c.data.message">{{c.data.message}}</div>
+    <div class="trx-alert trx-alert--warning" ng-if="c.data.truncated">
+      Showing the first {{c.data.summary.total}} resources. Narrow the search to see everything.
+    </div>
+  </div>
+
+  <!-- Empty start state -->
+  <div class="trx-card trx-empty" ng-if="!c.data.searched">
+    <i class="fa fa-search fa-2x" aria-hidden="true"></i>
+    <p>Enter an Application ID, or switch to <em>By manager's team</em> and pick a manager.</p>
+  </div>
+
+  <div ng-if="c.data.searched && !c.data.summary.total" class="trx-card trx-empty">
+    <i class="fa fa-inbox fa-2x" aria-hidden="true"></i>
+    <p>No tagged resources match this search.</p>
+  </div>
+
+  <!-- Summary -->
+  <section class="trx-card trx-summary" ng-if="c.data.summary.total">
+    <div class="trx-stats">
+      <div class="trx-stat"><b>{{c.data.summary.total}}</b><span>Resources</span></div>
+      <div class="trx-stat"><b>{{c.data.summary.apps}}</b><span>Applications</span></div>
+      <div class="trx-stat"><b>{{c.data.summary.owners}}</b><span>Owners</span></div>
+      <div class="trx-stat"><b>{{c.data.summary.operational}}</b><span>Operational</span></div>
+      <div class="trx-stat trx-stat--flag"><b>{{c.data.summary.flags}}</b><span>Tag hygiene flags</span></div>
+    </div>
+    <div class="trx-split">
+      <h2 class="trx-split__title">Where these resources are hosted</h2>
+      <div class="trx-bar" role="img" aria-label="Resources by platform">
+        <i ng-repeat="s in c.split track by s.platform.key" class="trx-bar__seg trx-plat--{{s.platform.css}}"
+           ng-style="{width: s.pct + '%'}" title="{{s.platform.label}}: {{s.platform.count}}"></i>
+      </div>
+      <ul class="trx-legend">
+        <li ng-repeat="s in c.split track by s.platform.key">
+          <i class="trx-dot trx-plat--{{s.platform.css}}" aria-hidden="true"></i>{{s.platform.label}}
+          <b>{{s.platform.count}}</b> ({{s.pct}}%)
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Toolbar -->
+  <div class="trx-toolbar" ng-if="c.data.summary.total">
+    <label for="trx-filter" class="sr-only">Filter results</label>
+    <input id="trx-filter" type="text" class="trx-input trx-input--sm" placeholder="Filter by name, type, region, owner"
+           ng-model="c.filterText" ng-change="c.recompute()" ng-model-options="{debounce: 200}" />
+    <span class="trx-muted" ng-if="c.visibleCount !== c.data.summary.total">{{c.visibleCount}} of {{c.data.summary.total}} shown</span>
+    <button type="button" class="trx-btn trx-btn--secondary" ng-click="c.exportCsv()">
+      <i class="fa fa-download" aria-hidden="true"></i> Export CSV
+    </button>
+  </div>
+
+  <!-- Platform sections -->
+  <section class="trx-card trx-section" ng-repeat="sec in c.sections track by sec.platform.key" ng-if="sec.rows.length">
+    <button type="button" class="trx-section__head" ng-click="c.toggleSection(sec.platform.key)"
+            aria-expanded="{{!c.collapsed[sec.platform.key]}}">
+      <span class="trx-badge trx-plat--{{sec.platform.css}}">{{sec.platform.key === 'K8S' ? 'OCP' : sec.platform.key}}</span>
+      <span class="trx-section__title">{{sec.platform.label}}</span>
+      <span class="trx-muted">{{sec.rows.length}} resource{{sec.rows.length === 1 ? '' : 's'}} · {{sec.typeSummary}}</span>
+      <span class="trx-section__src">Source: {{sec.platform.source}}</span>
+      <i class="fa trx-section__caret" ng-class="c.collapsed[sec.platform.key] ? 'fa-angle-down' : 'fa-angle-up'" aria-hidden="true"></i>
+    </button>
+    <div class="trx-table-wrap" ng-if="!c.collapsed[sec.platform.key]">
+      <table class="trx-table">
+        <thead>
+          <tr>
+            <th ng-repeat="col in c.columns track by col.field" aria-sort="{{c.sortState(sec.platform.key, col.field)}}">
+              <button type="button" class="trx-sort" ng-click="c.sortBy(sec.platform.key, col.field)">
+                {{col.label}}
+                <i class="fa" aria-hidden="true" ng-class="{
+                  'fa-long-arrow-up': c.sortState(sec.platform.key, col.field) === 'ascending',
+                  'fa-long-arrow-down': c.sortState(sec.platform.key, col.field) === 'descending',
+                  'fa-sort trx-sort--idle': c.sortState(sec.platform.key, col.field) === 'none'}"></i>
+              </button>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr ng-repeat="r in sec.rows track by r.sys_id" ng-click="c.openDetail(r)"
+              ng-class="{'is-selected': c.selected === r}">
+            <td data-label="Name">
+              <button type="button" class="trx-link" ng-click="c.openDetail(r); $event.stopPropagation()">{{r.name}}</button>
+              <div class="trx-flag" ng-if="r.flags.length"><i class="fa fa-exclamation-triangle" aria-hidden="true"></i> Tag flag, see detail</div>
+            </td>
+            <td data-label="Resource type">{{r.cls_label}}<div class="trx-muted trx-small">{{r.cls}}</div></td>
+            <td data-label="Region / cluster" class="trx-nowrap">{{r.region || '—'}}</td>
+            <td data-label="Install status" class="trx-nowrap">{{r.install_status}}</td>
+            <td data-label="Operational status"><span class="trx-label" ng-class="r.op_class">{{r.operational_status || 'Unknown'}}</span></td>
+            <td data-label="Last discovered" class="trx-nowrap">{{r.last_discovered || 'Never'}}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Detail drawer -->
+  <div class="trx-backdrop" ng-if="c.selected" ng-click="c.closeDetail()"></div>
+  <aside class="trx-drawer" ng-class="{'is-open': c.selected}" role="dialog" aria-label="Resource detail"
+         aria-hidden="{{!c.selected}}">
+    <div ng-if="c.selected">
+      <button type="button" id="trx-detail-close" class="trx-drawer__close" ng-click="c.closeDetail()" aria-label="Close">
+        <i class="fa fa-times" aria-hidden="true"></i>
+      </button>
+      <span class="trx-badge trx-plat--{{c.selected.platform_css}}">{{c.selected.platform === 'K8S' ? 'OCP' : c.selected.platform}}</span>
+      <h2 class="trx-drawer__title">{{c.selected.name}}</h2>
+      <dl class="trx-dl">
+        <dt>Resource type</dt><dd>{{c.selected.cls_label}} (<code>{{c.selected.cls}}</code>)</dd>
+        <dt>Region / cluster</dt><dd>{{c.selected.region || '—'}}</dd>
+        <dt>Application</dt>
+        <dd><div ng-repeat="a in c.selected.apps track by $index">{{a.value}}<span ng-if="a.name"> · {{a.name}}</span></div></dd>
+        <dt>Install status</dt><dd>{{c.selected.install_status}}</dd>
+        <dt>Operational status</dt><dd><span class="trx-label" ng-class="c.selected.op_class">{{c.selected.operational_status || 'Unknown'}}</span></dd>
+        <dt>Last discovered</dt><dd>{{c.selected.last_discovered || 'Never'}}</dd>
+        <dt>Owner</dt><dd>{{c.selected.owner || '—'}}</dd>
+      </dl>
+
+      <div class="trx-alert trx-alert--warning" ng-if="c.selected.flags.length">
+        <strong>Tag hygiene</strong>
+        <ul><li ng-repeat="f in c.selected.flags track by $index">{{f}}</li></ul>
+      </div>
+
+      <h3 class="trx-drawer__sub">Owner and reporting line</h3>
+      <ol class="trx-chain" ng-if="c.chain.length">
+        <li ng-repeat="p in c.chain track by p.sys_id">{{p.name}}<span class="trx-muted" ng-if="p.title"> · {{p.title}}</span></li>
+      </ol>
+      <p class="trx-muted" ng-if="!c.chain.length && c.selected.owner_id">Loading…</p>
+      <p class="trx-muted" ng-if="!c.selected.owner_id">No owner set on this resource.</p>
+
+      <h3 class="trx-drawer__sub">Tags from cmdb_key_value</h3>
+      <div class="trx-table-wrap">
+        <table class="trx-table trx-table--compact">
+          <thead><tr><th>Key</th><th>Value</th></tr></thead>
+          <tbody>
+            <tr ng-repeat="t in c.selected.tags track by $index" ng-class="{'is-app-tag': t.is_app}">
+              <td><code class="trx-key">{{t.key}}</code></td><td>{{t.value}}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <a class="trx-btn trx-btn--link" ng-href="{{c.recordUrl(c.selected)}}" target="_blank" rel="noopener">Open CI record <i class="fa fa-external-link" aria-hidden="true"></i></a>
+    </div>
+  </aside>
+</div>

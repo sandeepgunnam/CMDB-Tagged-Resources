@@ -1,0 +1,6 @@
+{
+    "scope": "x_2224913_tagres",
+    "scopeId": "ba6acb6e35a045faa228ebc8890b0b81",
+    "name": "Tagged Resources Explorer",
+    "tsconfigPath": "./src/server/tsconfig.json"
+}
