@@ -18,7 +18,7 @@ var TaggedResourcesAjax = Class.create();
 
 TaggedResourcesAjax.prototype = Object.extendsObject(global.AbstractAjaxProcessor, {
 
-    APP_KEYS: ['app_id', 'AppID', 'application_id'],
+    APP_KEYS: ['app_id', 'AppID', 'application_id','APPID'],
     STANDARD_KEY: 'app_id',
     ROLE: 'x_2224913_tagres.viewer',
     MAX_RESULTS: 2000,
